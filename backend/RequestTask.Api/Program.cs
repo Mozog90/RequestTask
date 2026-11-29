@@ -65,9 +65,10 @@ app.MapPost("/tickets", async (
 
 
 
-// Retrieve all tickets, or filter by status
+// Retrieve all tickets, optionally filtered by status and priority
 app.MapGet("/tickets", async (
     string? status,
+    string? priority,
     RequestTaskDbContext db) =>
 {
     IQueryable<Ticket> query = db.Tickets;
@@ -97,6 +98,23 @@ app.MapGet("/tickets", async (
         }
 
         query = query.Where(ticket => ticket.Status == matchingStatus);
+    }
+
+    if (priority is not null)
+    {
+        string[] allowedPriorities = ["Low", "Medium", "High"];
+
+        var matchingPriority = allowedPriorities.FirstOrDefault(
+            value => value.Equals(
+                priority.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+
+        if (matchingPriority is null)
+        {
+            return Results.BadRequest("Invalid ticket priority.");
+        }
+
+        query = query.Where(ticket => ticket.Priority == matchingPriority);
     }
 
     var tickets = await query.ToListAsync();

@@ -300,5 +300,109 @@ public class TicketApiTests : IClassFixture<TicketApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task GetAllTickets_WithPriorityFilter_ReturnsMatchingTickets()
+    {
+        var highResponse = await _client.PostAsJsonAsync("/tickets", new
+        {
+            Title = "High priority filter test",
+            Description = "Check priority filtering.",
+            Type = "Bug",
+            Priority = "High"
+        });
+
+        var lowResponse = await _client.PostAsJsonAsync("/tickets", new
+        {
+            Title = "Low priority filter test",
+            Description = "Check exclusion of another priority.",
+            Type = "Bug",
+            Priority = "Low"
+        });
+
+        Assert.Equal(HttpStatusCode.Created, highResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, lowResponse.StatusCode);
+
+        var highTicket = await highResponse.Content.ReadFromJsonAsync<Ticket>();
+        var lowTicket = await lowResponse.Content.ReadFromJsonAsync<Ticket>();
+        Assert.NotNull(highTicket);
+        Assert.NotNull(lowTicket);
+
+        var encodedPriority = Uri.EscapeDataString("  high  ");
+        var response = await _client.GetAsync($"/tickets?priority={encodedPriority}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var tickets = await response.Content.ReadFromJsonAsync<List<Ticket>>();
+        Assert.NotNull(tickets);
+        Assert.Contains(tickets, ticket => ticket.Id == highTicket.Id);
+        Assert.DoesNotContain(tickets, ticket => ticket.Id == lowTicket.Id);
+        Assert.All(tickets, ticket => Assert.Equal("High", ticket.Priority));
+    }
+
+    [Fact]
+    public async Task GetAllTickets_WithInvalidPriority_ReturnsBadRequest()
+    {
+        var response = await _client.GetAsync("/tickets?priority=Urgent");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAllTickets_WithStatusAndPriority_FiltersBoth()
+    {
+        var firstResponse = await _client.PostAsJsonAsync("/tickets", new
+        {
+            Title = "Combined filter test 1",
+            Description = "High priority ticket in development.",
+            Type = "Bug",
+            Priority = "High"
+        });
+        var secondResponse = await _client.PostAsJsonAsync("/tickets", new
+        {
+            Title = "Combined filter test 2",
+            Description = "High priority submitted ticket.",
+            Type = "Bug",
+            Priority = "High"
+        });
+        var thirdResponse = await _client.PostAsJsonAsync("/tickets", new
+        {
+            Title = "Combined filter test 3",
+            Description = "Low priority ticket in development.",
+            Type = "Bug",
+            Priority = "Low"
+        });
+
+        Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, thirdResponse.StatusCode);
+
+        var first = await firstResponse.Content.ReadFromJsonAsync<Ticket>();
+        var second = await secondResponse.Content.ReadFromJsonAsync<Ticket>();
+        var third = await thirdResponse.Content.ReadFromJsonAsync<Ticket>();
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.NotNull(third);
+
+        var update = await _client.PatchAsJsonAsync(
+            $"/tickets/{first.Id}/status", new { Status = "In Development" });
+        var updateThird = await _client.PatchAsJsonAsync(
+            $"/tickets/{third.Id}/status", new { Status = "In Development" });
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, updateThird.StatusCode);
+
+        var status = Uri.EscapeDataString("In Development");
+        var response = await _client.GetAsync(
+            $"/tickets?status={status}&priority=high");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var tickets = await response.Content.ReadFromJsonAsync<List<Ticket>>();
+        Assert.NotNull(tickets);
+        Assert.Contains(tickets, ticket => ticket.Id == first.Id);
+        Assert.DoesNotContain(tickets, ticket => ticket.Id == second.Id);
+        Assert.DoesNotContain(tickets, ticket => ticket.Id == third.Id);
+        Assert.All(tickets, ticket =>
+        {
+            Assert.Equal("High", ticket.Priority);
+            Assert.Equal("In Development", ticket.Status);
+        });
+    }
 
 }
