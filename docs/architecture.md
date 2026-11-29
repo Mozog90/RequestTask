@@ -238,3 +238,7 @@ The current priority is completing Issue #13 and merging the ticket filtering fu
 Future work will focus on developer assignments, ticket status transition rules, activity tracking, authentication, and eventually AI-assisted ticket routing.
 
 The project will continue to follow its modular architecture, with new features added and tested incrementally.
+
+### Week 09: Priority Filtering
+
+The ticket listing endpoint now accepts an optional `priority` query parameter, using `Low`, `Medium`, and `High`. It can be combined with the existing `status` filter. Priority values are case-insensitive and trimmed before validation; unsupported filter values produce HTTP 400. The feature adds no new database fields or migrations. Three API integration tests cover priority filtering, invalid filters, and combined filters.
