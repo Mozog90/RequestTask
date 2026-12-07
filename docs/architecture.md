@@ -196,14 +196,16 @@ RequestTask has completed its initial requirements and architecture planning and
 - Ticket retrieval endpoint (`GET /tickets/{id}`)
 - Ticket listing endpoint (`GET /tickets`)
 - Ticket status update endpoint (`PATCH /tickets/{id}/status`)
+- Ticket priority update endpoint (`PATCH /tickets/{id}/priority`)
 - Optional status filtering (`GET /tickets?status=Submitted`)
-- Validation for required fields and supported statuses
+- Optional priority filtering (`GET /tickets?priority=High`)
+- Validation for required fields and supported statuses and priorities
 - xUnit integration tests using SQLite in-memory
 - Automated builds and testing through GitHub Actions
 
 ### Ticket Filtering
 
-Issue #13 adds optional status filtering to the existing `GET /tickets` endpoint.
+Issue #13 added optional status filtering to the existing `GET /tickets` endpoint.
 
 Examples:
 
@@ -215,9 +217,63 @@ The endpoint accepts status values regardless of capitalization and ignores extr
 
 Invalid status values return HTTP 400.
 
-Two new automated integration tests were added to verify successful filtering and invalid status handling.
+Two additional automated integration tests were added to verify successful filtering and invalid status handling.
 
-**Latest local test results: 12 tests passed, 0 failed.**
+The feature was completed and merged through PR #14.
+
+### Week 09: Priority Filtering
+
+Issue #15 added optional priority filtering to the ticket listing endpoint.
+
+The endpoint accepts Low, Medium, and High priority values.
+
+It can also combine priority filtering with the existing status filter.
+
+Examples:
+
+- `GET /tickets?priority=High`
+- `GET /tickets?priority=Low`
+- `GET /tickets?status=Submitted&priority=High`
+
+Priority values are case-insensitive and surrounding spaces are ignored.
+
+Invalid priority filters return HTTP 400.
+
+Three integration tests were added to cover priority filtering, invalid values, and combined filters.
+
+The feature was merged through PR #16.
+
+### Week 10: Ticket Priority Updates
+
+The Ticket Management API now supports updating an existing ticket's priority.
+
+Endpoint:
+
+`PATCH /tickets/{id}/priority`
+
+The backend validates the requested priority and saves valid changes using Entity Framework Core.
+
+Supported priorities:
+
+- Low
+- Medium
+- High
+
+The endpoint returns:
+
+- HTTP 200 for a successful update.
+- HTTP 400 for an invalid priority.
+- HTTP 404 when the ticket does not exist.
+
+The Ticket model's existing Priority property was made editable.
+
+No database migration was needed because the Priority column already exists in the database.
+
+Four integration tests were added to verify updating priorities, rejecting invalid values, handling unknown tickets, and filtering tickets after their priorities change.
+
+**Latest local test results: 19 passed, 0 failed.**
+
+Additional notes are available in `docs/week10-ticket-priority-updates.md`.
 
 ### Planned Components
 
@@ -233,12 +289,8 @@ The following functionality has not yet been implemented:
 
 ### Next Development Steps
 
-The current priority is completing Issue #13 and merging the ticket filtering functionality into the main branch.
+The current priority is completing the Week 10 ticket priority update and merging it into the main branch.
 
 Future work will focus on developer assignments, ticket status transition rules, activity tracking, authentication, and eventually AI-assisted ticket routing.
 
 The project will continue to follow its modular architecture, with new features added and tested incrementally.
-
-### Week 09: Priority Filtering
-
-The ticket listing endpoint now accepts an optional `priority` query parameter, using `Low`, `Medium`, and `High`. It can be combined with the existing `status` filter. Priority values are case-insensitive and trimmed before validation; unsupported filter values produce HTTP 400. The feature adds no new database fields or migrations. Three API integration tests cover priority filtering, invalid filters, and combined filters.
