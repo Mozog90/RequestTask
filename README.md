@@ -116,6 +116,7 @@ The following features have been implemented:
 - Ticket model with ID, title, description, type, priority, status, and creation date
 - Ticket creation and retrieval
 - Ticket status updates
+- Ticket priority updates
 - Validation for required fields and allowed statuses
 - Automated API integration tests
 - GitHub Actions for backend builds and tests
@@ -131,6 +132,7 @@ The following features have been implemented:
 | POST   | `/tickets`                                | Create a ticket                    |
 | GET    | `/tickets/{id}`                           | Retrieve a ticket                  |
 | PATCH  | `/tickets/{id}/status`                    | Update a ticket's status           |
+| PATCH  | `/tickets/{id}/priority`                  | Update a ticket's priority         |
 | GET    | `/tickets`                                | Retrieve all tickets, newest first |
 | GET    | `/tickets?status=Submitted`               | Filter tickets by status           |
 | GET    | `/tickets?priority=High`                  | Filter tickets by priority         |
@@ -164,6 +166,36 @@ Examples:
 - `GET /tickets` - Still returns all tickets.
 
 No database migration is needed. Three additional integration tests cover filtering, invalid priority values, and combining status with priority.
+
+### Ticket Priority Updates (Week 10)
+
+The API now supports changing the priority of an existing ticket.
+
+Endpoint:
+
+`PATCH /tickets/{id}/priority`
+
+Example request:
+
+```json
+{
+  "priority": "High"
+}
+```
+
+Supported priorities are Low, Medium, and High.
+
+- Valid updates return HTTP 200.
+- Invalid priorities return HTTP 400.
+- Unknown ticket IDs return HTTP 404.
+- Changes are saved to the database.
+- Existing priority filtering reflects updated values.
+
+Four automated tests were added for priority updates, invalid values, missing tickets, and filtering after an update.
+
+No database migration was needed because the Priority field already existed.
+
+See [Week 10 Priority Updates](docs/week10-ticket-priority-updates.md) for additional details.
 
 ### Ticket Creation
 
@@ -317,23 +349,27 @@ Tests run against a temporary SQLite in-memory database so they do not modify Po
 
 ### Test Coverage
 
-| Test                                 | Expected Result                     |
-| ------------------------------------ | ----------------------------------- |
-| Create valid ticket                  | HTTP 201                            |
-| Retrieve existing ticket             | HTTP 200                            |
-| Reject empty ticket title            | HTTP 400                            |
-| Retrieve nonexistent ticket          | HTTP 404                            |
-| Check health endpoint                | HTTP 200                            |
-| Update ticket with valid status      | HTTP 200, status saved              |
-| Reject invalid status                | HTTP 400, original status unchanged |
-| Update nonexistent ticket            | HTTP 404                            |
-| Retrieve all tickets                 | HTTP 200, tickets returned          |
-| Retrieve tickets from empty database | HTTP 200, empty list                |
-| Filter tickets by status             | HTTP 200, matching tickets only     |
-| Reject invalid status filter         | HTTP 400                            |
-| Filter tickets by priority           | HTTP 200, matching tickets only     |
-| Reject invalid priority filter       | HTTP 400                            |
-| Filter by status and priority        | HTTP 200, matching tickets only     |
+| Test                                  | Expected Result                      |
+| ------------------------------------- | ------------------------------------ |
+| Create valid ticket                   | HTTP 201                             |
+| Retrieve existing ticket              | HTTP 200                             |
+| Reject empty ticket title             | HTTP 400                             |
+| Retrieve nonexistent ticket           | HTTP 404                             |
+| Check health endpoint                 | HTTP 200                             |
+| Update ticket with valid status       | HTTP 200, status saved               |
+| Reject invalid status                 | HTTP 400, original status unchanged  |
+| Update nonexistent ticket             | HTTP 404                             |
+| Retrieve all tickets                  | HTTP 200, tickets returned           |
+| Retrieve tickets from empty database  | HTTP 200, empty list                 |
+| Filter tickets by status              | HTTP 200, matching tickets only      |
+| Reject invalid status filter          | HTTP 400                             |
+| Filter tickets by priority            | HTTP 200, matching tickets only      |
+| Reject invalid priority filter        | HTTP 400                             |
+| Filter by status and priority         | HTTP 200, matching tickets only      |
+| Update ticket priority                | HTTP 200, priority saved             |
+| Reject invalid priority update        | HTTP 400                             |
+| Update priority of nonexistent ticket | HTTP 404                             |
+| Filter tickets after priority update  | HTTP 200, updated priority reflected |
 
 Run the tests:
 
@@ -341,7 +377,7 @@ Run the tests:
 dotnet test backend/RequestTask.Api.Tests/RequestTask.Api.Tests.csproj
 ```
 
-**Latest local result: 15 tests passed, 0 failed.**
+**Latest local result: 19 tests passed, 0 failed.**
 
 GitHub Actions is configured to run the backend build and automated tests.
 
@@ -399,20 +435,30 @@ GitHub Actions is configured to run the backend build and automated tests.
 - Confirmed all 12 automated tests passed locally.
 - Completed and merged PR #14.
 
-### Current Development
-
-**Week 09 — Ticket Filtering by Priority**
+**Issue #15 — Ticket Filtering by Priority (Week 09)**
 
 - Added optional priority filtering to `GET /tickets`.
 - Supported Low, Medium, and High priority values.
-- Allows priority and status filters to be combined.
+- Allowed priority and status filters to be combined.
 - Added three automated integration tests.
 - Confirmed all 15 automated tests passed locally.
+- Completed and merged PR #16.
+
+### Current Development
+
+**Week 10 — Ticket Priority Updates**
+
+- Added `PATCH /tickets/{id}/priority`.
+- Added validation for Low, Medium, and High priority values.
+- Saved updated priorities through Entity Framework Core.
+- Added four automated integration tests.
+- Confirmed all 19 tests passed locally.
+- Updated project documentation.
 - Preparing the feature branch for a pull request.
 
 ## Next Steps
 
-- Open and merge the Week 09 priority-filtering pull request.
+- Open and merge the Week 10 priority-update pull request.
 - Add valid workflow transition rules.
 - Implement developer and team assignments.
 - Add ticket activity history.
@@ -424,7 +470,7 @@ GitHub Actions is configured to run the backend build and automated tests.
 
 **Current Phase:** Core Backend Development
 
-RequestTask currently supports ticket creation, retrieval, status updates, listing all tickets, and filtering by status and priority with PostgreSQL persistence.
+RequestTask currently supports ticket creation, retrieval, status updates, priority updates, listing all tickets, and filtering by status and priority with PostgreSQL persistence.
 
 The next phase will expand ticket management into developer assignments, workflow controls, and AI-assisted routing.
 

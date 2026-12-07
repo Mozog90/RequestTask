@@ -187,6 +187,39 @@ app.MapPatch("/tickets/{id:guid}/status", async (
 .WithName("UpdateTicketStatus");
 
 
+// Update the priority of an existing ticket
+app.MapPatch("/tickets/{id:guid}/priority", async (
+    Guid id,
+    UpdateTicketPriorityRequest request,
+    RequestTaskDbContext db) =>
+{
+    string[] allowedPriorities = ["Low", "Medium", "High"];
+
+    var newPriority = allowedPriorities.FirstOrDefault(
+        value => value.Equals(
+            request.Priority?.Trim(),
+            StringComparison.OrdinalIgnoreCase));
+
+    if (newPriority is null)
+    {
+        return Results.BadRequest("Invalid ticket priority.");
+    }
+
+    var ticket = await db.Tickets.FindAsync(id);
+
+    if (ticket is null)
+    {
+        return Results.NotFound("Ticket not found.");
+    }
+
+    ticket.Priority = newPriority;
+    await db.SaveChangesAsync();
+
+    return Results.Ok(ticket);
+})
+.WithName("UpdateTicketPriority");
+
+
 app.Run();
 
 record CreateTicketRequest(
@@ -198,4 +231,5 @@ record CreateTicketRequest(
 
 record UpdateTicketStatusRequest(string? Status);
 
+record UpdateTicketPriorityRequest(string? Priority);
 public partial class Program { }

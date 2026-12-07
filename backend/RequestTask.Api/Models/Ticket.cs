@@ -11,7 +11,7 @@ public class Ticket
 
     public string Type { get; init; } = string.Empty;
 
-    public string Priority { get; init; } = "Medium";
+    public string Priority { get; set; } = "Medium";
 
     public string Status { get; set; } = "Submitted";
 
